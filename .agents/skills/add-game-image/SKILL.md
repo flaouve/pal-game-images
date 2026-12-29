@@ -50,6 +50,7 @@ Every image under `images/<game>/` MUST be completely self-contained and satisfy
   - `/backups` — timestamped `.tar.gz` backup archives (volume mount)
 - **No game files baked into the image**: Only OS, runtime libs, installer tool (e.g. SteamCMD), and `/app/*.sh` scripts go in the image. `entrypoint.sh` downloads/updates into `/data` on startup.
 - **Stop signal**: `STOPSIGNAL SIGTERM` (panel waits up to `stopTimeoutSeconds: 70`).
+- **Mandatory ANSI output**: Always set `TERM=xterm-256color`, `COLORTERM=truecolor`, `FORCE_COLOR=1`, `CLICOLOR_FORCE=1` in the `Dockerfile` (never set `NO_COLOR`). Emit ANSI-colored (`\033[...m`) log/status/error messages in all `/app/*.sh` scripts, and wrap the server process with a PTY (e.g. `script -qefc ... /dev/null`) when needed so game/framework ANSI colors are preserved in non-TTY container logs.
 - **Bash safety**: All scripts start with `#!/usr/bin/env bash` and `set -euo pipefail`, double-quote all expansions, and never pass user input to `eval`.
 - **Script interface** (all copied to `/app/` with `chmod 0755`):
   1. `entrypoint.sh`:

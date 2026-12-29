@@ -158,6 +158,7 @@ Yeni bir oyun (`images/<oyun>/`) eklerken şu adımların tamamını tamamla:
 
 ### Kullanıcı Kuralları
 
+- **Zorunlu ANSI çıktı (kesin kural):** Tüm oyun imajları ve `/app/*.sh` scriptleri her koşulda ANSI renk/escape kodları (`\033[...m`) üretmelidir. `Dockerfile` içinde `TERM=xterm-256color`, `COLORTERM=truecolor`, `FORCE_COLOR=1`, `CLICOLOR_FORCE=1` ayarlanır (`NO_COLOR` asla kullanılmaz). Oyun sunucusu TTY olmadan çalıştırılıyorsa `script -qefc ... /dev/null` gibi bir PTY sarmalayıcı ile çalıştırılarak sunucu/framework çıktılarında da gerçek ANSI kodları korunur.
 - **Asla `:sha-<hash>` imaj etiketi üretme:** `ghcr.io` yayınlarında yalnızca `major.minor.patch` (`images/<oyun>/VERSION` veya `v*` release tag) ve `:latest` etiketleri kullanılır.
 - **Global dil İngilizce:** Repo içindeki tüm `Dockerfile` yorumları, `/app/*.sh` script çıktıları/yorumları (`echo`/`log`), `README.md` dosyaları ve GitHub Actions açıklamaları İngilizce yazılmalıdır.
 - **Push öncesi `podman-remote` ile zorunlu uçtan uca test:** Herhangi bir oyun imajında değişiklik push edilmeden önce imaj `podman-remote` ile derlenip çalıştırılmalıdır:

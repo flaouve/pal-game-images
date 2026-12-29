@@ -3,6 +3,10 @@ FROM debian:bookworm-slim
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
+    TERM=xterm-256color \
+    COLORTERM=truecolor \
+    FORCE_COLOR=1 \
+    CLICOLOR_FORCE=1 \
     HOME=/home/gameserver \
     SERVER_PORT=7777 \
     AUTO_UPDATE=true \

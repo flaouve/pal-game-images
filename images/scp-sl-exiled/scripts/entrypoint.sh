@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Always enforce ANSI color output
+export TERM="${TERM:-xterm-256color}"
+export COLORTERM="${COLORTERM:-truecolor}"
+export FORCE_COLOR="${FORCE_COLOR:-1}"
+export CLICOLOR_FORCE="${CLICOLOR_FORCE:-1}"
+unset NO_COLOR
+
+readonly C_RESET=$'\033[0m'
+readonly C_INFO=$'\033[36m'
+readonly C_OK=$'\033[32m'
+readonly C_WARN=$'\033[33m'
+readonly C_ERR=$'\033[31m'
+
 # SCP: Secret Laboratory (EXILED) - Steam App ID 996560
 readonly STEAM_APP_ID="996560"
 readonly STEAMCMD_BIN="/opt/steamcmd/steamcmd.sh"
@@ -25,11 +38,23 @@ SERVER_PID=""
 SHUTTING_DOWN=0
 
 log() {
-    printf '[scp-sl-exiled] %s %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*"
+    printf '%s[scp-sl-exiled] %s%s %s\n' "${C_INFO}" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "${C_RESET}" "$*"
+}
+
+log_ok() {
+    printf '%s[scp-sl-exiled] %s%s %s%s%s\n' "${C_OK}" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "${C_RESET}" "${C_OK}" "$*" "${C_RESET}"
+}
+
+log_warn() {
+    printf '%s[scp-sl-exiled] %s%s %s%s%s\n' "${C_WARN}" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "${C_RESET}" "${C_WARN}" "$*" "${C_RESET}"
+}
+
+log_err() {
+    printf '%s[scp-sl-exiled] %s%s %s%s%s\n' "${C_ERR}" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "${C_RESET}" "${C_ERR}" "$*" "${C_RESET}" >&2
 }
 
 if ! [[ "${SERVER_PORT}" =~ ^[0-9]+$ ]] || (( SERVER_PORT < 1 || SERVER_PORT > 65535 )); then
-    log "ERROR: Invalid SERVER_PORT value: ${SERVER_PORT}" >&2
+    log_err "ERROR: Invalid SERVER_PORT value: ${SERVER_PORT}"
     exit 1
 fi
 
@@ -73,7 +98,7 @@ update_server() {
         +app_info_update 1 \
         +app_update "${app_update_args[@]}" \
         +quit
-    log "SteamCMD completed."
+    log_ok "SteamCMD completed."
 }
 
 install_exiled() {
@@ -105,17 +130,17 @@ install_exiled() {
     # Run Exiled.Installer-Linux and remove temporary binary afterwards
     "${installer_bin}" "${installer_args[@]}"
     rm -f "${installer_bin}"
-    log "EXILED install/update completed."
+    log_ok "EXILED install/update completed."
 }
 
 if [[ "${AUTO_UPDATE,,}" == "true" ]] || [[ ! -f "${DATA_DIR}/LocalAdmin" ]]; then
     update_server
 else
-    log "AUTO_UPDATE=false and LocalAdmin exists; skipping SteamCMD update."
+    log_warn "AUTO_UPDATE=false and LocalAdmin exists; skipping SteamCMD update."
 fi
 
 if [[ ! -f "${DATA_DIR}/LocalAdmin" ]]; then
-    log "ERROR: ${DATA_DIR}/LocalAdmin not found." >&2
+    log_err "ERROR: ${DATA_DIR}/LocalAdmin not found."
     exit 1
 fi
 chmod +x "${DATA_DIR}/LocalAdmin"
@@ -124,7 +149,7 @@ EXILED_MARKER="${SERVER_CONFIG_DIR}/EXILED"
 if [[ "${EXILED_AUTO_UPDATE,,}" == "true" ]] || [[ ! -d "${EXILED_MARKER}" ]]; then
     install_exiled
 else
-    log "EXILED_AUTO_UPDATE=false and EXILED directory exists; skipping EXILED update."
+    log_warn "EXILED_AUTO_UPDATE=false and EXILED directory exists; skipping EXILED update."
 fi
 
 # Create and hold open a FIFO (named pipe) so /app/send-command.sh can send commands
@@ -137,7 +162,7 @@ shutdown() {
         return 0
     fi
     SHUTTING_DOWN=1
-    log "Shutdown signal received; stopping SCP:SL (EXILED) server gracefully..."
+    log_warn "Shutdown signal received; stopping SCP:SL (EXILED) server gracefully..."
 
     if [[ -n "${SERVER_PID}" ]] && kill -0 "${SERVER_PID}" 2>/dev/null; then
         printf 'quit\n' > "${CONSOLE_FIFO}" 2>/dev/null || true
@@ -150,13 +175,13 @@ shutdown() {
         done
 
         if kill -0 "${SERVER_PID}" 2>/dev/null; then
-            log "Server did not stop within ${max_wait}s; sending SIGTERM..."
+            log_warn "Server did not stop within ${max_wait}s; sending SIGTERM..."
             kill -TERM "${SERVER_PID}" 2>/dev/null || true
             sleep 5
         fi
 
         if kill -0 "${SERVER_PID}" 2>/dev/null; then
-            log "Server is still running; sending SIGKILL..."
+            log_err "Server is still running; sending SIGKILL..."
             kill -KILL "${SERVER_PID}" 2>/dev/null || true
         fi
 
@@ -165,13 +190,15 @@ shutdown() {
 
     exec 3>&- || true
     rm -f "${CONSOLE_FIFO}"
-    log "SCP:SL (EXILED) server stopped."
+    log_ok "SCP:SL (EXILED) server stopped."
     exit 0
 }
 
 trap shutdown SIGTERM SIGINT
 
 LA_ARGS=(
+    "./LocalAdmin"
+    "${SERVER_PORT}"
     "--acceptEULA"
     "--useDefault"
     "--printStd"
@@ -182,9 +209,15 @@ if [[ -n "${SCP_SL_EXTRA_ARGS}" ]]; then
     LA_ARGS+=("${EXTRA_ARR[@]}")
 fi
 
-log "Starting LocalAdmin (port=${SERVER_PORT}, config=${TARGET_CONFIG})..."
+log "Starting LocalAdmin with ANSI PTY (port=${SERVER_PORT}, config=${TARGET_CONFIG})..."
 cd "${DATA_DIR}"
-./LocalAdmin "${SERVER_PORT}" "${LA_ARGS[@]}" <&3 &
+
+if command -v script >/dev/null 2>&1; then
+    LA_CMD="$(printf '%q ' "${LA_ARGS[@]}")"
+    script -qefc "${LA_CMD}" /dev/null <&3 &
+else
+    "${LA_ARGS[@]}" <&3 &
+fi
 SERVER_PID=$!
 
 EXIT_CODE=0
