@@ -11,6 +11,8 @@ readonly CONSOLE_FIFO="${CONSOLE_FIFO:-/tmp/scpsl-console.in}"
 SERVER_PORT="${SERVER_PORT:-7777}"
 AUTO_UPDATE="${AUTO_UPDATE:-true}"
 VALIDATE_ON_UPDATE="${VALIDATE_ON_UPDATE:-false}"
+STEAM_BETA="${STEAM_BETA:-}"
+STEAM_BETA_PASSWORD="${STEAM_BETA_PASSWORD:-}"
 SERVER_CONFIG_DIR="${SERVER_CONFIG_DIR:-/data/config}"
 SCP_SL_EXTRA_ARGS="${SCP_SL_EXTRA_ARGS:-}"
 export ACCEPT_SCPSL_EULA="${ACCEPT_SCPSL_EULA:-TRUE}"
@@ -44,9 +46,19 @@ fi
 ln -s "${TARGET_CONFIG}" "${CONFIG_LINK}"
 
 update_server() {
-    local validate_args=()
+    local app_update_args=("${STEAM_APP_ID}")
+    if [[ -n "${STEAM_BETA}" ]]; then
+        app_update_args+=("-beta" "${STEAM_BETA}")
+        if [[ -n "${STEAM_BETA_PASSWORD}" ]]; then
+            app_update_args+=("-betapassword" "${STEAM_BETA_PASSWORD}")
+        fi
+        log "Steam beta branch seçildi: ${STEAM_BETA}"
+    else
+        log "Steam branch: public (varsayılan)"
+    fi
+
     if [[ "${VALIDATE_ON_UPDATE,,}" == "true" ]]; then
-        validate_args=("validate")
+        app_update_args+=("validate")
         log "SteamCMD ile dosya doğrulaması (validate) etkin."
     fi
 
@@ -54,7 +66,8 @@ update_server() {
     "${STEAMCMD_BIN}" \
         +force_install_dir "${DATA_DIR}" \
         +login anonymous \
-        +app_update "${STEAM_APP_ID}" "${validate_args[@]}" \
+        +app_info_update 1 \
+        +app_update "${app_update_args[@]}" \
         +quit
     log "SteamCMD işlemi tamamlandı."
 }

@@ -7,6 +7,7 @@
 | Oyun | Dizin | İmaj Adresi | Varsayılan Port |
 | --- | --- | --- | --- |
 | SCP: Secret Laboratory (Vanilla) | [`images/scp-sl`](images/scp-sl/README.md) | `ghcr.io/flaouve/pal-game-images-scp-sl:latest` | `7777/udp` |
+| SCP: Secret Laboratory (EXILED) | [`images/scp-sl-exiled`](images/scp-sl-exiled/README.md) | `ghcr.io/flaouve/pal-game-images-scp-sl-exiled:latest` | `7777/udp` |
 
 ## Konteyner Sözleşmesi Özeti
 

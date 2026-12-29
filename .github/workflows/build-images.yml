@@ -25,6 +25,7 @@ on:
         options:
           - all
           - scp-sl
+          - scp-sl-exiled
 
 permissions:
   contents: read
@@ -57,6 +58,7 @@ jobs:
           # Yeni oyun eklendiğinde bu diziye 1 satır eklemek yeterlidir.
           ALL_GAMES=(
             "scp-sl"
+            "scp-sl-exiled"
           )
 
           SELECTED=()

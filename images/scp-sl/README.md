@@ -17,6 +17,8 @@ ghcr.io/flaouve/pal-game-images-scp-sl:latest
 | `SERVER_PORT` | `7777` | Oyun sunucusunun dinleyeceği UDP port numarası (`1-65535`). |
 | `AUTO_UPDATE` | `true` | `true` ise başlangıçta SteamCMD ile `/data` dizini güncellenir (`LocalAdmin` yoksa her durumda indirilir). |
 | `VALIDATE_ON_UPDATE` | `false` | `true` ise SteamCMD güncellemesine `validate` parametresi eklenir. |
+| `STEAM_BETA` | `""` | İsteğe bağlı Steam beta branch adı (ör. `public-beta`). Boşsa varsayılan `public` sürümü indirilir. |
+| `STEAM_BETA_PASSWORD` | `""` | Seçilen Steam beta branch parola gerektiriyorsa kullanılır (loglara yazılmaz). |
 | `SERVER_CONFIG_DIR` | `/data/config` | Kalıcı SCP:SL yapılandırma kök dizini (`XDG_CONFIG_HOME` buraya yönlendirilir). |
 | `SCP_SL_EXTRA_ARGS` | `""` | `LocalAdmin`'e iletilecek ek başlatma argümanları. |
 | `ACCEPT_SCPSL_EULA` | `TRUE` | `LocalAdmin` EULA kabul ortam değişkeni. |
