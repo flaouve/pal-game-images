@@ -1,0 +1,173 @@
+name: Build and Publish Game Images
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
+    paths:
+      - "images/**"
+      - ".github/workflows/build-images.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "images/**"
+      - ".github/workflows/build-images.yml"
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Derlenecek oyun (all veya images/ altındaki klasör adı)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - scp-sl
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  detect:
+    name: Detect images to build
+    runs-on: ubuntu-latest
+    outputs:
+      games: ${{ steps.filter.outputs.games }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine target games
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          INPUT_GAME: ${{ github.event.inputs.game }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          # Yeni oyun eklendiğinde bu diziye 1 satır eklemek yeterlidir.
+          ALL_GAMES=(
+            "scp-sl"
+          )
+
+          SELECTED=()
+
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            if [[ "${INPUT_GAME}" == "all" ]]; then
+              SELECTED=("${ALL_GAMES[@]}")
+            else
+              SELECTED=("${INPUT_GAME}")
+            fi
+          elif [[ "${REF_TYPE}" == "tag" ]]; then
+            SELECTED=("${ALL_GAMES[@]}")
+          else
+            DIFF_BASE=""
+            if [[ "${EVENT_NAME}" == "pull_request" && -n "${BASE_SHA}" ]]; then
+              DIFF_BASE="${BASE_SHA}"
+            elif [[ -n "${BEFORE_SHA}" && "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ]]; then
+              DIFF_BASE="${BEFORE_SHA}"
+            fi
+
+            if [[ -z "${DIFF_BASE}" ]] || ! git cat-file -e "${DIFF_BASE}^{commit}" 2>/dev/null; then
+              SELECTED=("${ALL_GAMES[@]}")
+            else
+              CHANGED_FILES="$(git diff --name-only "${DIFF_BASE}" "${GITHUB_SHA}")"
+              if grep -qE '^\.github/workflows/build-images\.yml$' <<< "${CHANGED_FILES}"; then
+                SELECTED=("${ALL_GAMES[@]}")
+              else
+                for game in "${ALL_GAMES[@]}"; do
+                  if grep -qE "^images/${game}/" <<< "${CHANGED_FILES}"; then
+                    SELECTED+=("${game}")
+                  fi
+                done
+              fi
+            fi
+          fi
+
+          if [[ "${#SELECTED[@]}" -eq 0 ]]; then
+            echo "games=[]" >> "${GITHUB_OUTPUT}"
+            echo "No game images changed."
+            exit 0
+          fi
+
+          GAMES_JSON="$(printf '%s\n' "${SELECTED[@]}" | jq -R . | jq -sc .)"
+          echo "games=${GAMES_JSON}" >> "${GITHUB_OUTPUT}"
+          echo "Selected games: ${GAMES_JSON}"
+
+  build:
+    name: Build ${{ matrix.game }}
+    needs: detect
+    if: needs.detect.outputs.games != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJson(needs.detect.outputs.games) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Compute image metadata
+        id: meta
+        shell: bash
+        env:
+          GAME: ${{ matrix.game }}
+          REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          OWNER="${REPO%%/*}"
+          REPO_NAME="${REPO##*/}"
+          IMAGE_NAME="ghcr.io/$(tr '[:upper:]' '[:lower:]' <<< "${OWNER}/${REPO_NAME}-${GAME}")"
+          SHORT_SHA="${SHA::7}"
+
+          if [[ "${REF_TYPE}" == "tag" ]]; then
+            VERSION="${REF_NAME#v}"
+            TAGS="${IMAGE_NAME}:${VERSION},${IMAGE_NAME}:latest"
+          elif [[ "${REF_NAME}" == "main" ]]; then
+            TAGS="${IMAGE_NAME}:sha-${SHORT_SHA},${IMAGE_NAME}:latest"
+          else
+            TAGS="${IMAGE_NAME}:pr-sha-${SHORT_SHA}"
+          fi
+
+          echo "image=${IMAGE_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "tags=${TAGS}" >> "${GITHUB_OUTPUT}"
+          echo "Image: ${IMAGE_NAME}"
+          echo "Tags: ${TAGS}"
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./images/${{ matrix.game }}
+          file: ./images/${{ matrix.game }}/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=pal-game-images-${{ matrix.game }}
+          cache-from: type=gha,scope=${{ matrix.game }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.game }}

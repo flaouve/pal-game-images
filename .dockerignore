@@ -1,0 +1,12 @@
+.git
+.github
+GEMINI.md
+README.md
+images/*/README.md
+*.md
+*.log
+*.tar.gz
+.env
+.env.*
+data
+backups

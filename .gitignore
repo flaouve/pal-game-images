@@ -1,0 +1,31 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Local data / backups / logs
+data/
+backups/
+*.log
+*.tar.gz
+*.zip
+
+# Secrets & env overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Temporary files
+tmp/
+*.tmp
+
+# Local AI coordination files (never commit)
+chat.md
+online.md
