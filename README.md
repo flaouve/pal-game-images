@@ -23,7 +23,8 @@ All images adhere to the following shared contract (see [`GEMINI.md`](GEMINI.md)
 
 ## Building & Publishing
 
-- Push to `main`: Changed game images are published to `ghcr.io` with `:sha-<short>` and `:latest`.
+- Each game tracks its Semantic Version (`major.minor.patch`) in `images/<game>/VERSION`.
+- Push to `main`: Changed game images are published to `ghcr.io` with `:<version>` (e.g. `:1.0.0`) and `:latest` (no `:sha-...` tags).
 - Tag push `v*` (e.g. `v1.0.0`): Published with `:1.0.0` and `:latest`.
 - `pull_request`: Build verification only (no push).
 - Manual trigger: GitHub Actions -> **Build and Publish Game Images** -> **Run workflow** to select a specific game or `all`.

@@ -77,15 +77,16 @@ Every image under `images/<game>/` MUST be completely self-contained and satisfy
 ## 4. Files to Create / Update
 
 1. `images/<game>/Dockerfile` (copy pattern from `images/scp-sl/Dockerfile`)
-2. `images/<game>/scripts/entrypoint.sh`
-3. `images/<game>/scripts/send-command.sh`
-4. `images/<game>/scripts/backup.sh`
-5. `images/<game>/scripts/restore.sh`
-6. `images/<game>/README.md` (exact `ghcr.io` address, env table, ports table, volume/mount table, script usage)
-7. `.github/workflows/build-images.yml`:
+2. `images/<game>/VERSION` (initial SemVer, e.g. `1.0.0`)
+3. `images/<game>/scripts/entrypoint.sh`
+4. `images/<game>/scripts/send-command.sh`
+5. `images/<game>/scripts/backup.sh`
+6. `images/<game>/scripts/restore.sh`
+7. `images/<game>/README.md` (exact `ghcr.io` address, env table, ports table, volume/mount table, script usage)
+8. `.github/workflows/build-images.yml`:
    - Add `<game>` to `ALL_GAMES` array
    - Add `<game>` to `workflow_dispatch.inputs.game.options`
-8. Root `README.md`: add row to the supported games table.
+9. Root `README.md`: add row to the supported games table.
 
 Make scripts executable: `chmod +x images/<game>/scripts/*.sh`.
 
@@ -183,6 +184,6 @@ podman-remote volume rm "${DATA_VOL}" "${BACKUP_VOL}"
 4. Update `online.md` (`done`) and `chat.md` (`[DONE] <summary>`).
 5. Report to the user:
    - Created/modified files
-   - `ghcr.io/flaouve/pal-game-images-<game>:latest` (and `:sha-<short>`)
+   - `ghcr.io/flaouve/pal-game-images-<game>:latest` and `:<major.minor.patch>` (from `images/<game>/VERSION`)
    - `env` / `port` / `mount` summary for `ovh-game-panel` `ovhcloudCatalog.ts`
    - `podman-remote` test highlights

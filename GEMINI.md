@@ -115,6 +115,7 @@ Tüm scriptler `/app/` altına kopyalanmalı, `chmod +x` ile çalıştırılabil
 Yeni bir oyun (`images/<oyun>/`) eklerken şu adımların tamamını tamamla:
 
 - [ ] `images/<oyun>/Dockerfile` oluştur (`gameserver` `10001:10001`, `/app`, `/data`, `/backups`, build anında oyun dosyası yok).
+- [ ] `images/<oyun>/VERSION` oluştur (SemVer: `1.0.0`).
 - [ ] `images/<oyun>/scripts/entrypoint.sh` oluştur (`set -euo pipefail`, ilk kurulum/güncelleme, konsol kanalı, `SIGTERM`/`SIGINT` graceful shutdown).
 - [ ] `images/<oyun>/scripts/send-command.sh` oluştur (`docker exec -u gameserver -w /app <container> /app/send-command.sh "<command>"` uyumlu).
 - [ ] `images/<oyun>/scripts/backup.sh` oluştur (hem canlı hem offline çalışır, `/backups` içine `.tar.gz` üretir).
@@ -139,8 +140,9 @@ Yeni bir oyun (`images/<oyun>/`) eklerken şu adımların tamamını tamamla:
 
 ## 6. Versiyonlama Kuralı
 
-- Release tag'leri Semantic Versioning (`major.minor.patch`) formatında `v` öneki ile açılır: `v1.0.0`, `v1.1.0`, `v1.1.1`.
-- `main` branch push'ları: `:sha-<short>` ve `:latest`
+- İmaj etiketlerinde **asla `:sha-<hash>` kullanılmaz**. Yalnızca Semantic Versioning (`major.minor.patch`) ve `:latest` etiketleri yayınlanır.
+- Her oyun kendi `images/<oyun>/VERSION` dosyasında `major.minor.patch` (ör. `1.0.0`) sürümünü tutar.
+- `main` branch push'ları: `:<VERSION>` (ör. `1.0.0`) ve `:latest`
 - `v*` tag push'ları: `:<version>` (ör. `1.0.0`) ve `:latest`
 - `pull_request` çalıştırmaları: yalnızca build doğrulaması yapılır, `ghcr.io`'ya push edilmez.
 
@@ -156,6 +158,7 @@ Yeni bir oyun (`images/<oyun>/`) eklerken şu adımların tamamını tamamla:
 
 ### Kullanıcı Kuralları
 
+- **Asla `:sha-<hash>` imaj etiketi üretme:** `ghcr.io` yayınlarında yalnızca `major.minor.patch` (`images/<oyun>/VERSION` veya `v*` release tag) ve `:latest` etiketleri kullanılır.
 - **Global dil İngilizce:** Repo içindeki tüm `Dockerfile` yorumları, `/app/*.sh` script çıktıları/yorumları (`echo`/`log`), `README.md` dosyaları ve GitHub Actions açıklamaları İngilizce yazılmalıdır.
 - **Push öncesi `podman-remote` ile zorunlu uçtan uca test:** Herhangi bir oyun imajında değişiklik push edilmeden önce imaj `podman-remote` ile derlenip çalıştırılmalıdır:
   1. Oyun dosyalarının `/data` dizinine indirilmesi ve sunucunun başlaması doğrulanır.
