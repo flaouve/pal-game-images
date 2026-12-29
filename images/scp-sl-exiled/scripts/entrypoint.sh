@@ -29,7 +29,7 @@ log() {
 }
 
 if ! [[ "${SERVER_PORT}" =~ ^[0-9]+$ ]] || (( SERVER_PORT < 1 || SERVER_PORT > 65535 )); then
-    log "HATA: Geçersiz SERVER_PORT değeri: ${SERVER_PORT}" >&2
+    log "ERROR: Invalid SERVER_PORT value: ${SERVER_PORT}" >&2
     exit 1
 fi
 
@@ -38,7 +38,7 @@ if [[ -w "${BACKUPS_DIR}" ]]; then
     mkdir -p "${BACKUPS_DIR}"
 fi
 
-# SCP:SL Linux yapılandırmasını kalıcı SERVER_CONFIG_DIR (/data/config) altına yönlendir
+# Point SCP:SL Linux config storage to the persistent SERVER_CONFIG_DIR (/data/config)
 export XDG_CONFIG_HOME="${SERVER_CONFIG_DIR}"
 CONFIG_LINK="${HOME}/.config/SCP Secret Laboratory"
 TARGET_CONFIG="${SERVER_CONFIG_DIR}/SCP Secret Laboratory"
@@ -56,24 +56,24 @@ update_server() {
         if [[ -n "${STEAM_BETA_PASSWORD}" ]]; then
             app_update_args+=("-betapassword" "${STEAM_BETA_PASSWORD}")
         fi
-        log "Steam beta branch seçildi: ${STEAM_BETA}"
+        log "Steam beta branch selected: ${STEAM_BETA}"
     else
-        log "Steam branch: public (varsayılan)"
+        log "Steam branch: public (default)"
     fi
 
     if [[ "${VALIDATE_ON_UPDATE,,}" == "true" ]]; then
         app_update_args+=("validate")
-        log "SteamCMD ile dosya doğrulaması (validate) etkin."
+        log "SteamCMD file validation (validate) is enabled."
     fi
 
-    log "SteamCMD ile SCP:SL Dedicated Server (${STEAM_APP_ID}) indiriliyor/güncelleniyor..."
+    log "Downloading/updating SCP:SL Dedicated Server (${STEAM_APP_ID}) via SteamCMD..."
     "${STEAMCMD_BIN}" \
         +force_install_dir "${DATA_DIR}" \
         +login anonymous \
         +app_info_update 1 \
         +app_update "${app_update_args[@]}" \
         +quit
-    log "SteamCMD işlemi tamamlandı."
+    log "SteamCMD completed."
 }
 
 install_exiled() {
@@ -88,34 +88,34 @@ install_exiled() {
 
     if [[ "${EXILED_PRE_RELEASE,,}" == "true" ]]; then
         installer_args+=("--pre-releases")
-        log "EXILED pre-release sürümleri etkin."
+        log "EXILED pre-releases enabled."
     fi
 
     if [[ -n "${EXILED_VERSION}" && "${EXILED_VERSION}" != "latest" ]]; then
         installer_args+=("--target-version" "${EXILED_VERSION}")
-        log "EXILED hedef sürüm: ${EXILED_VERSION}"
+        log "EXILED target version: ${EXILED_VERSION}"
     else
-        log "EXILED en güncel sürüm kuruluyor/güncelleniyor..."
+        log "Installing/updating latest EXILED release..."
     fi
 
     rm -f "${installer_bin}"
     curl -fsSL -o "${installer_bin}" "${EXILED_INSTALLER_URL}"
     chmod 0755 "${installer_bin}"
 
-    # Exiled.Installer-Linux kurulumunu çalıştır ve geçici binary'yi temizle
+    # Run Exiled.Installer-Linux and remove temporary binary afterwards
     "${installer_bin}" "${installer_args[@]}"
     rm -f "${installer_bin}"
-    log "EXILED kurulum/güncelleme işlemi tamamlandı."
+    log "EXILED install/update completed."
 }
 
 if [[ "${AUTO_UPDATE,,}" == "true" ]] || [[ ! -f "${DATA_DIR}/LocalAdmin" ]]; then
     update_server
 else
-    log "AUTO_UPDATE=false ve LocalAdmin mevcut; SteamCMD güncellemesi atlandı."
+    log "AUTO_UPDATE=false and LocalAdmin exists; skipping SteamCMD update."
 fi
 
 if [[ ! -f "${DATA_DIR}/LocalAdmin" ]]; then
-    log "HATA: ${DATA_DIR}/LocalAdmin bulunamadı." >&2
+    log "ERROR: ${DATA_DIR}/LocalAdmin not found." >&2
     exit 1
 fi
 chmod +x "${DATA_DIR}/LocalAdmin"
@@ -124,10 +124,10 @@ EXILED_MARKER="${SERVER_CONFIG_DIR}/EXILED"
 if [[ "${EXILED_AUTO_UPDATE,,}" == "true" ]] || [[ ! -d "${EXILED_MARKER}" ]]; then
     install_exiled
 else
-    log "EXILED_AUTO_UPDATE=false ve EXILED dizini mevcut; EXILED güncellemesi atlandı."
+    log "EXILED_AUTO_UPDATE=false and EXILED directory exists; skipping EXILED update."
 fi
 
-# FIFO (named pipe) oluştur ve açık tutarak /app/send-command.sh komutlarına izin ver
+# Create and hold open a FIFO (named pipe) so /app/send-command.sh can send commands
 rm -f "${CONSOLE_FIFO}"
 mkfifo -m 0600 "${CONSOLE_FIFO}"
 exec 3<>"${CONSOLE_FIFO}"
@@ -137,7 +137,7 @@ shutdown() {
         return 0
     fi
     SHUTTING_DOWN=1
-    log "Kapatma sinyali alındı; SCP:SL (EXILED) sunucusu temiz kapatılıyor..."
+    log "Shutdown signal received; stopping SCP:SL (EXILED) server gracefully..."
 
     if [[ -n "${SERVER_PID}" ]] && kill -0 "${SERVER_PID}" 2>/dev/null; then
         printf 'quit\n' > "${CONSOLE_FIFO}" 2>/dev/null || true
@@ -150,13 +150,13 @@ shutdown() {
         done
 
         if kill -0 "${SERVER_PID}" 2>/dev/null; then
-            log "Sunucu ${max_wait}s içinde kapanmadı; SIGTERM gönderiliyor..."
+            log "Server did not stop within ${max_wait}s; sending SIGTERM..."
             kill -TERM "${SERVER_PID}" 2>/dev/null || true
             sleep 5
         fi
 
         if kill -0 "${SERVER_PID}" 2>/dev/null; then
-            log "Sunucu hala çalışıyor; SIGKILL gönderiliyor..."
+            log "Server is still running; sending SIGKILL..."
             kill -KILL "${SERVER_PID}" 2>/dev/null || true
         fi
 
@@ -165,7 +165,7 @@ shutdown() {
 
     exec 3>&- || true
     rm -f "${CONSOLE_FIFO}"
-    log "SCP:SL (EXILED) sunucusu kapatıldı."
+    log "SCP:SL (EXILED) server stopped."
     exit 0
 }
 
@@ -182,7 +182,7 @@ if [[ -n "${SCP_SL_EXTRA_ARGS}" ]]; then
     LA_ARGS+=("${EXTRA_ARR[@]}")
 fi
 
-log "LocalAdmin başlatılıyor (port=${SERVER_PORT}, config=${TARGET_CONFIG})..."
+log "Starting LocalAdmin (port=${SERVER_PORT}, config=${TARGET_CONFIG})..."
 cd "${DATA_DIR}"
 ./LocalAdmin "${SERVER_PORT}" "${LA_ARGS[@]}" <&3 &
 SERVER_PID=$!
@@ -197,5 +197,5 @@ done
 
 exec 3>&- || true
 rm -f "${CONSOLE_FIFO}"
-log "LocalAdmin sonlandı (exit code: ${EXIT_CODE})."
+log "LocalAdmin exited (exit code: ${EXIT_CODE})."
 exit "${EXIT_CODE}"

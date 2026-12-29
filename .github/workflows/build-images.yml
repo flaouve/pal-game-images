@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       game:
-        description: "Derlenecek oyun (all veya images/ altındaki klasör adı)"
+        description: "Game to build (all or directory name under images/)"
         required: true
         default: "all"
         type: choice
@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Yeni oyun eklendiğinde bu diziye 1 satır eklemek yeterlidir.
+          # Add one line here when introducing a new game.
           ALL_GAMES=(
             "scp-sl"
             "scp-sl-exiled"

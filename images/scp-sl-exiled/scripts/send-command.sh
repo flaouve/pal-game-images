@@ -4,25 +4,25 @@ set -euo pipefail
 readonly CONSOLE_FIFO="${CONSOLE_FIFO:-/tmp/scpsl-console.in}"
 
 if [[ "$#" -ne 1 ]]; then
-    echo "Kullanım: $0 \"<command>\"" >&2
+    echo "Usage: $0 \"<command>\"" >&2
     exit 1
 fi
 
 COMMAND="$1"
 
 if [[ -z "${COMMAND}" ]]; then
-    echo "HATA: Gönderilecek komut boş olamaz." >&2
+    echo "ERROR: Command cannot be empty." >&2
     exit 1
 fi
 
-# Satır sonu enjeksiyonunu engelle (tek satır konsol komutu)
+# Prevent newline injection (single-line console command only)
 if [[ "${COMMAND}" == *$'\n'* || "${COMMAND}" == *$'\r'* ]]; then
-    echo "HATA: Komut satır sonu karakteri içeremez." >&2
+    echo "ERROR: Command cannot contain newline characters." >&2
     exit 1
 fi
 
 if [[ ! -p "${CONSOLE_FIFO}" ]]; then
-    echo "HATA: Konsol kanalı hazır değil (${CONSOLE_FIFO}). Sunucu çalışıyor mu?" >&2
+    echo "ERROR: Console pipe is not ready (${CONSOLE_FIFO}). Is the server running?" >&2
     exit 1
 fi
 

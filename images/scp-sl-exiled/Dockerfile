@@ -17,7 +17,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     ACCEPT_SCPSL_EULA=TRUE \
     CONSOLE_FIFO=/tmp/scpsl-console.in
 
-# SteamCMD (32-bit), SCP:SL LocalAdmin (.NET) ve EXILED kurucu bağımlılıkları
+# SteamCMD (32-bit), SCP:SL LocalAdmin (.NET), and EXILED installer dependencies
 RUN dpkg --add-architecture i386 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -35,18 +35,18 @@ RUN dpkg --add-architecture i386 \
         zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Pal Game Panel sözleşmesi: gameserver (10001:10001)
+# Pal Game Panel contract: gameserver (10001:10001)
 RUN groupadd --gid 10001 gameserver \
     && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/gameserver --shell /bin/bash gameserver \
     && mkdir -p /app /data /backups /opt/steamcmd /home/gameserver/.config \
     && chown -R gameserver:gameserver /app /data /backups /opt/steamcmd /home/gameserver
 
-# SteamCMD kurulumu (oyun ve EXILED dosyaları build aşamasında İNDİRİLMEZ)
+# Install SteamCMD (game and EXILED files are NOT downloaded at build time)
 RUN curl -fsSL "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz" \
         | tar -xzf - -C /opt/steamcmd \
     && chown -R gameserver:gameserver /opt/steamcmd
 
-# Yönetim scriptlerini kopyala
+# Copy management scripts
 COPY --chown=gameserver:gameserver scripts/entrypoint.sh /app/entrypoint.sh
 COPY --chown=gameserver:gameserver scripts/send-command.sh /app/send-command.sh
 COPY --chown=gameserver:gameserver scripts/backup.sh /app/backup.sh

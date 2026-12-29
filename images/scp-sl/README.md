@@ -1,10 +1,10 @@
 # SCP: Secret Laboratory (Vanilla)
 
-Pal Game Panel (`ovh-game-panel`) ile %100 uyumlu, vanilla **SCP: Secret Laboratory Dedicated Server** (Steam App ID `996560`) Docker imajı.
+Pal Game Panel (`ovh-game-panel`) compatible Docker image for vanilla **SCP: Secret Laboratory Dedicated Server** (Steam App ID `996560`).
 
-> Bu sürüm yalnızca vanilla SCP:SL içerir (EXILED / LabAPI / plugin yok).
+> Game files are not baked into the image at build time; they are downloaded/updated into `/data` on container startup.
 
-## İmaj Adresi
+## Image Address
 
 ```text
 ghcr.io/flaouve/pal-game-images-scp-sl:latest
@@ -12,34 +12,34 @@ ghcr.io/flaouve/pal-game-images-scp-sl:latest
 
 ## Environment Variables
 
-| Değişken | Varsayılan | Açıklama |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `SERVER_PORT` | `7777` | Oyun sunucusunun dinleyeceği UDP port numarası (`1-65535`). |
-| `AUTO_UPDATE` | `true` | `true` ise başlangıçta SteamCMD ile `/data` dizini güncellenir (`LocalAdmin` yoksa her durumda indirilir). |
-| `VALIDATE_ON_UPDATE` | `false` | `true` ise SteamCMD güncellemesine `validate` parametresi eklenir. |
-| `STEAM_BETA` | `""` | İsteğe bağlı Steam beta branch adı (ör. `public-beta`). Boşsa varsayılan `public` sürümü indirilir. |
-| `STEAM_BETA_PASSWORD` | `""` | Seçilen Steam beta branch parola gerektiriyorsa kullanılır (loglara yazılmaz). |
-| `SERVER_CONFIG_DIR` | `/data/config` | Kalıcı SCP:SL yapılandırma kök dizini (`XDG_CONFIG_HOME` buraya yönlendirilir). |
-| `SCP_SL_EXTRA_ARGS` | `""` | `LocalAdmin`'e iletilecek ek başlatma argümanları. |
-| `ACCEPT_SCPSL_EULA` | `TRUE` | `LocalAdmin` EULA kabul ortam değişkeni. |
+| `SERVER_PORT` | `7777` | UDP port the game server listens on (`1-65535`). |
+| `AUTO_UPDATE` | `true` | Updates `/data` via SteamCMD on startup (always downloads if `LocalAdmin` is missing). |
+| `VALIDATE_ON_UPDATE` | `false` | Passes `validate` to SteamCMD when `true`. |
+| `STEAM_BETA` | `""` | Optional Steam beta branch name (e.g. `public-beta`). Uses `public` when empty. |
+| `STEAM_BETA_PASSWORD` | `""` | Optional password for private Steam beta branches (never logged). |
+| `SERVER_CONFIG_DIR` | `/data/config` | Persistent SCP:SL config root directory (`XDG_CONFIG_HOME` is pointed here). |
+| `SCP_SL_EXTRA_ARGS` | `""` | Additional startup arguments passed to `LocalAdmin`. |
+| `ACCEPT_SCPSL_EULA` | `TRUE` | `LocalAdmin` EULA acceptance environment variable. |
 
-## Portlar
+## Ports
 
-| Port | Protokol | Açıklama |
+| Port | Protocol | Description |
 | --- | --- | --- |
-| `7777` | `UDP` | Varsayılan SCP:SL oyun portu (`SERVER_PORT` ile değiştirilebilir). |
+| `7777` | `UDP` | Default SCP:SL game port (configurable via `SERVER_PORT`). |
 
-## Volume / Mount Noktaları
+## Volumes / Mounts
 
-| Konteyner Yolu | Açıklama |
+| Container Path | Description |
 | --- | --- |
-| `/data` | Kalıcı oyun dosyaları, `LocalAdmin` ve yapılandırma (`config/`). |
-| `/backups` | `backup.sh` / `restore.sh` tarafından kullanılan `.tar.gz` yedek dizini. |
+| `/data` | Persistent game files, `LocalAdmin`, and configuration (`config/`). |
+| `/backups` | `.tar.gz` backup archives used by `backup.sh` and `restore.sh`. |
 
-## Yönetim Scriptleri (`/app`)
+## Management Scripts (`/app`)
 
-| Script | Kullanım | Açıklama |
+| Script | Usage | Description |
 | --- | --- | --- |
-| `/app/send-command.sh` | `docker exec -u gameserver -w /app <container> /app/send-command.sh "<command>"` | Çalışan `LocalAdmin` konsoluna FIFO üzerinden tek satır komut gönderir. |
-| `/app/backup.sh` | `docker exec -u gameserver -w /app <container> /app/backup.sh` | `/data` içeriğini `/backups/scp-sl-backup-<timestamp>.tar.gz` olarak yedekler (canlı ve offline çalışır). |
-| `/app/restore.sh` | `/app/restore.sh /backups/<arsiv>.tar.gz` | Path traversal ve symlink doğrulamasıyla yedeği `/data` içine geri yükler. |
+| `/app/send-command.sh` | `docker exec -u gameserver -w /app <container> /app/send-command.sh "<command>"` | Sends a single-line command to the running `LocalAdmin` console via FIFO. |
+| `/app/backup.sh` | `docker exec -u gameserver -w /app <container> /app/backup.sh` | Backs up `/data` to `/backups/scp-sl-backup-<timestamp>.tar.gz` (supports live and offline backups). |
+| `/app/restore.sh` | `/app/restore.sh /backups/<archive>.tar.gz` | Restores an archive into `/data` with path traversal and symlink validation. |

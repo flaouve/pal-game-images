@@ -156,6 +156,7 @@ Yeni bir oyun (`images/<oyun>/`) eklerken şu adımların tamamını tamamla:
 
 ### Kullanıcı Kuralları
 
+- **Global dil İngilizce:** Repo içindeki tüm `Dockerfile` yorumları, `/app/*.sh` script çıktıları/yorumları (`echo`/`log`), `README.md` dosyaları ve GitHub Actions açıklamaları İngilizce yazılmalıdır.
 - **Push öncesi `podman-remote` ile zorunlu uçtan uca test:** Herhangi bir oyun imajında değişiklik push edilmeden önce imaj `podman-remote` ile derlenip çalıştırılmalıdır:
   1. Oyun dosyalarının `/data` dizinine indirilmesi ve sunucunun başlaması doğrulanır.
   2. İndirilen dosyaların dizin ağacı (`tree` / `find`) çıkarılır.
