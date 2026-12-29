@@ -110,6 +110,8 @@ Tüm scriptler `/app/` altına kopyalanmalı, `chmod +x` ile çalıştırılabil
 
 ## 4. Yeni Oyun Ekleme Kontrol Listesi
 
+> Detaylı adım adım prosedür ve test komutları için proje skill'ini kullan: [`.agents/skills/add-game-image/SKILL.md`](.agents/skills/add-game-image/SKILL.md)
+
 Yeni bir oyun (`images/<oyun>/`) eklerken şu adımların tamamını tamamla:
 
 - [ ] `images/<oyun>/Dockerfile` oluştur (`gameserver` `10001:10001`, `/app`, `/data`, `/backups`, build anında oyun dosyası yok).
