@@ -8,6 +8,7 @@ An independent monorepo producing **Pal Game Panel (`ovh-game-panel`)** compatib
 | --- | --- | --- | --- |
 | SCP: Secret Laboratory (Vanilla) | [`images/scp-sl`](images/scp-sl/README.md) | `ghcr.io/flaouve/pal-game-images-scp-sl:latest` | `7777/udp` |
 | SCP: Secret Laboratory (EXILED) | [`images/scp-sl-exiled`](images/scp-sl-exiled/README.md) | `ghcr.io/flaouve/pal-game-images-scp-sl-exiled:latest` | `7777/udp` |
+| Minecraft (Multi-Engine) | [`images/minecraft`](images/minecraft/README.md) | `ghcr.io/flaouve/pal-game-images-minecraft:latest` | `25565/tcp`, `25565/udp` |
 
 ## Container Contract Summary
 

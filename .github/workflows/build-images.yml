@@ -26,6 +26,7 @@ on:
           - all
           - scp-sl
           - scp-sl-exiled
+          - minecraft
 
 permissions:
   contents: read
@@ -59,6 +60,7 @@ jobs:
           ALL_GAMES=(
             "scp-sl"
             "scp-sl-exiled"
+            "minecraft"
           )
 
           SELECTED=()
